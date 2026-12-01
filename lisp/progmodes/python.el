@@ -847,7 +847,7 @@ sign in chained assignment."
            ;; module and they are not intended to be used in programs
            "copyright" "credits" "exit" "license" "quit")
           symbol-end)
-     . font-lock-constant-face)
+     . 'font-lock-constant-face)
     ;; Decorators.
     (,(rx line-start (* (any " \t")) (group "@" (1+ (or word ?_))
                                             (0+ "." (1+ (or word ?_)))))
@@ -5198,7 +5198,8 @@ Returns the tracked buffer."
   "Untrack currently tracked buffer."
   (when (buffer-live-p python-pdbtrack-tracked-buffer)
     (with-current-buffer python-pdbtrack-tracked-buffer
-      (set-marker overlay-arrow-position nil)))
+      (when (markerp overlay-arrow-position)
+        (set-marker overlay-arrow-position nil))))
   (setq python-pdbtrack-tracked-buffer nil))
 
 (defun python-pdbtrack-tracking-finish ()

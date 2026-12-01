@@ -130,6 +130,14 @@
       tramp-verbose 0
       vc-handled-backends (unless noninteractive vc-handled-backends))
 
+;; For internal tests.  In batch mode, it writes to the console.
+;; (dolist (elt (append
+;; 	      (apropos-internal (rx bos "tramp-") #'functionp)
+;; 	      (apropos-internal (rx bos "tramp-") #'macrop)
+;; 	      (apropos-internal
+;; 	       (rx bos "with-" (? "parsed-") "tramp-") #'macrop)))
+;;   (trace-function-background elt))
+
 (defconst tramp-test-vec
   (and (file-remote-p ert-remote-temporary-file-directory)
        (tramp-dissect-file-name ert-remote-temporary-file-directory))
@@ -203,6 +211,7 @@ is greater than 10.
        ;; Unwind forms.
        (when (and (null tramp--test-instrument-test-case-p) (> tramp-verbose 3))
 	 (untrace-all)
+	 (tramp-remove-advice-trace--insert)
 	 (dolist (buf (tramp-list-tramp-buffers))
 	   (message ";; %s\n%s" buf (tramp-get-buffer-string buf))
 	   (kill-buffer buf))))))
@@ -5487,7 +5496,8 @@ This tests also `make-symbolic-link', `file-truename' and `add-name-to-file'."
 
       ;; Cleanup.
       (when tramp-trace
-	(untrace-all))
+	(untrace-all)
+	(tramp-remove-advice-trace--insert))
       (tramp-change-syntax orig-syntax)
       (tramp-cleanup-connection tramp-test-vec 'keep-debug 'keep-password))))
 

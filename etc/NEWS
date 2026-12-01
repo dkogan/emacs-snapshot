@@ -202,6 +202,12 @@ is platform-dependent, but works on at least GNU/Linux, FreeBSD,
 NetBSD, and MS Windows.  (OpenBSD does not work, but specifying the
 options does not cause any errors).
 
++++
+** New default for 'backup-by-copying-when-privileged-mismatch'.
+The default value for 'backup-by-copying-when-privileged-mismatch'
+is increased from 200 to 999 (500 on macOS).  The new value aligns
+with the range of user ids assigned by modern sysadmin tools.
+
 
 * Editing Changes in Emacs 32.1
 
@@ -229,6 +235,13 @@ This is particularly useful in comint-based modes (like 'M-x shell' or
 unpaired delimiters, while keeping delimiters you insert balanced.  The
 'electric-pair-field-search-size' variable controls the search distance
 for nearby fields.
+
+** Internationalization
+
+---
+*** New language environment and input method for Kyrgyz.
+The language environment and the input method 'cyrillic-kyrgyz' support
+the Kyrgyz language.
 
 
 * Changes in Specialized Modes and Packages in Emacs 32.1
@@ -490,6 +503,11 @@ Now, HTML ordered lists ("<ol>") support changing the type (e.g. to use
 letters instead of numbers), the order (ascending or descending), and
 the starting value.
 
+---
+*** 'shr-next-link' and 'shr-previous-link' now accept numeric prefix arguments.
+Similar to that of 'forward-button', the prefix argument determines how
+many links to skip forward/back.
+
 ** Dired
 
 *** The 'repeat-mode' key 'j' has been removed from 'dired-jump-repeat-map'.
@@ -574,6 +592,74 @@ the frame after restoring a session.
 Stone, which is equivalent to 14 lb or 6.35 kg, is used to measure body
 weight in the United Kingdom and Ireland.
 
+** Speedbar
+
+---
+*** A nil value for 'speedbar-directory-unshown-regexp' means "show all".
+
+---
+*** A nil value for 'speedbar-file-unshown-regexp' means "show all".
+
+*** 'speedbar-easymenu-definition-trailer' is a variable again.
+
+*** New named commands for a few keybindings.
+Specifically:
+- 'speedbar-switch-back-to-previous-display-mode' bound to 'r'.
+- 'speedbar-switch-to-quick-buffer-display-mode' bound to 'b'.
+- 'speedbar-switch-to-files-display-mode' bound to 'f'.
+- 'speedbar-close' bound to 'q'.
+- 'speedbar-delete' bound to 'Q'.
+
+*** Add 'h' keybinding to 'describe-mode' in 'speedbar-mode-map'.
+ 
+** Gnus
+
++++
+*** Support for non-ASCII IMAP search queries.
+Historically, support for non-ASCII search queries relied on
+vendor-specific extensions.  The partial implementation of RFC 9755
+(Bug#81684) adds unified support for arbitrary UTF-8 characters in
+search queries.  The "UTF8=ACCEPT" extension is necessary for this
+to work.
+
++++
+*** New server variable 'nnimap-native-utf8'.
+If non-'nil', enables native UTF-8 support in nnimap via RFC 9755
+(Bug#81684).  The variable is configurable per server and has no effect
+if the remote IMAP server lacks the "UTF8=ACCEPT" extension.
+
+** D-Bus
+
++++
+*** Support error handler in asynchronous method calls.
+The HANDLER argument of 'dbus-call-method-asynchronously' can be a cons
+cell '(HANDLER . ERROR-HANDLER)'.  ERROR-HANDLER is invoked if the
+method call returns with a D-Bus error; the error is passed as argument.
+
+** Elisp Scope
+
+*** Custom analyzers can be associated with multiple functions.
+Elisp Scope macros that define custom analyzer functions, such as
+'elisp-scope-define-function-analyzer' and
+'elisp-scope-define-macro-analyzer', can now take a list of symbols to
+which the defined analyzer should apply (or a single symbol, as before).
+This makes it easy to specify the same analyzer for multiple functions.
+
+*** New macro 'elisp-scope-define-function-spec'.
+This macro in a declarative alternative to
+'elisp-scope-define-function-analyzer'.  It lets you tell Elisp Scope
+how to analyze the arguments of a function by declaring the
+specification of each argument, rather than implementing an analyzer
+function as you would with 'elisp-scope-define-function-analyzer'.
+
+*** 'byte-compile-file' ignores ".dir-locals.el"  and ".dir-locals-2.el".
+Placing a ".dir-locals.el" in the "user-lisp" directory caused
+warnings during byte compilation upon startup.  Now, the
+'byte-compile-file' function treats these files as if they had a
+'no-byte-compile' file-local variable set non-nil.  This also affects
+native-compilation, in that any ".dir-locals*" files are no longer
+natively compiled.
+
 
 * New Modes and Packages in Emacs 32.1
 
@@ -587,14 +673,6 @@ or when the user has opted in via 'treesit-enabled-modes'.  Otherwise,
 Markdown files fall back to 'text-mode'.
 
 To install the grammars, use 'M-x markdown-ts-mode-install-parsers'.
-
-** Speedbar
-
----
-*** A nil value for 'speedbar-directory-unshown-regexp' means "show all".
-
----
-*** A nil value for 'speedbar-file-unshown-regexp' means "show all".
 
 +++
 ** New library 'uuid'.
@@ -711,29 +789,17 @@ Emacs 30.  It allows Lisp programs that present completion candidates
 ("completion frontends") to provide additional information which can be
 used to adjust or optimize completion candidates computation.
 
-** D-Bus
-
 +++
-*** Support error handler in asynchronous method calls.
-The HANDLER argument of 'dbus-call-method-asynchronously' can be a cons
-cell '(HANDLER . ERROR-HANDLER)'.  ERROR-HANDLER is invoked if the
-method call returns with a D-Bus error; the error is passed as argument.
-
-** Elisp Scope
-
-*** Custom analyzers can be associated with multiple functions.
-Elisp Scope macros that define custom analyzer functions, such as
-'elisp-scope-define-function-analyzer' and
-'elisp-scope-define-macro-analyzer', can now take a list of symbols to
-which the defined analyzer should apply (or a single symbol, as before).
-This makes it easy to specify the same analyzer for multiple functions.
-
-*** New macro 'elisp-scope-define-function-spec'.
-This macro in a declarative alternative to
-'elisp-scope-define-function-analyzer'.  It lets you tell Elisp Scope
-how to analyze the arguments of a function by declaring the
-specification of each argument, rather than implementing an analyzer
-function as you would with 'elisp-scope-define-function-analyzer'.
+** New variable 'column-ignore-props' controls counting columns.
+If this variable is non-nil, primitives and functions that count
+columns, like 'current-column' and 'move-to-column', ignore display
+tables, display properties, and invisible properties.  Thus, each
+character of buffer text is counted for its usual display width,
+invisible text is included in the column count, and images are counted
+as the width of the underlying buffer text.  This variable is nil by
+default, and is intended to be let-bound non-nil by commands and
+features that indent text by adding and/or removing whitespace
+characters to or from buffer text.
 
 +++
 ** New variable 'display-buffer-default-alist'.

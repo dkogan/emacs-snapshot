@@ -119,6 +119,7 @@ static int window_scroll_pixel_based_preserve_y;
 /* Same for window_scroll_line_based.  */
 static EMACS_INT window_scroll_preserve_hpos;
 static EMACS_INT window_scroll_preserve_vpos;
+static EMACS_INT window_scroll_preserve_hscroll;
 
 static void
 CHECK_WINDOW_CONFIGURATION (Lisp_Object x)
@@ -5711,6 +5712,12 @@ Signal an error when WINDOW is the only window on its frame.  */)
        level.  */
     error ("Attempt to delete sole window of parent");
 
+  /* Record WINDOW's buffer in its list of previous buffers.  When
+     WINDOW is part of a window configuration that gets resurrected
+     later via 'set-window-configuration' this lets the user switch back
+     to that buffer (Bug#82301).  */
+  calln (Qrecord_window_buffer, window);
+
   p = XWINDOW (parent);
   horflag = WINDOW_HORIZONTAL_COMBINATION_P (p);
 
@@ -6821,11 +6828,26 @@ window_scroll_line_based (Lisp_Object window, int n, bool whole, bool noerror)
 	  || NILP (Fget (KVAR (current_kboard, Vlast_command), Qscroll_command)))
 	{
 	  struct position posit
-	    = *compute_motion (startpos, startbyte, 0, 0, false,
+	    = *compute_motion (startpos, startbyte, 0, -w->hscroll, false,
 			       PT, ht, 0, -1, w->hscroll, 0, w);
+	  struct buffer *b = XBUFFER (w->contents);
+	  struct frame *f = XFRAME (WINDOW_FRAME (w));
+	  bool lines_truncated
+	    = (!NILP (BVAR (b, truncate_lines))
+	       || (w->total_cols < FRAME_COLS (f)
+		   && ((FIXNUMP (Vtruncate_partial_width_windows)
+			&& (XFIXNAT (Vtruncate_partial_width_windows)
+			    > w->total_cols))
+		       || !NILP (Vtruncate_partial_width_windows))));
+	  bool lines_truncated_on_left = lines_truncated && w->hscroll > 0;
 
 	  window_scroll_preserve_vpos = posit.vpos;
-	  window_scroll_preserve_hpos = posit.hpos + w->hscroll;
+	  window_scroll_preserve_hpos = posit.hpos;
+	  window_scroll_preserve_hscroll = w->hscroll;
+	  /* compute_motion reports HPOS relative to the left truncation
+	     glyph, if there is one, but only if VPOS > 0.  */
+	  if (lines_truncated_on_left && posit.vpos > 0)
+	    window_scroll_preserve_hpos--;
 	}
 
       original_pos = Fcons (make_fixnum (window_scroll_preserve_hpos),
@@ -6875,6 +6897,7 @@ window_scroll_line_based (Lisp_Object window, int n, bool whole, bool noerror)
 	  && (whole || !EQ (Vscroll_preserve_screen_position, Qt)))
 	{
 	  SET_PT_BOTH (pos, pos_byte);
+	  set_window_hscroll (w, window_scroll_preserve_hscroll);
 	  Fvertical_motion (original_pos, window, Qnil);
 	}
       /* If we scrolled forward, put point enough lines down
@@ -6905,6 +6928,7 @@ window_scroll_line_based (Lisp_Object window, int n, bool whole, bool noerror)
 	      else if (window_scroll_preserve_vpos
 		       >= w->total_lines - this_scroll_margin)
 		nlines = w->total_lines - this_scroll_margin - 1;
+	      set_window_hscroll (w, window_scroll_preserve_hscroll);
 	      Fvertical_motion (Fcons (make_fixnum (window_scroll_preserve_hpos),
 				       make_fixnum (nlines)), window, Qnil);
 	    }
@@ -6940,6 +6964,7 @@ window_scroll_line_based (Lisp_Object window, int n, bool whole, bool noerror)
 		  else if (window_scroll_preserve_vpos
 			   >= ht - this_scroll_margin)
 		    nlines = ht - this_scroll_margin - 1;
+		  set_window_hscroll (w, window_scroll_preserve_hscroll);
 		  Fvertical_motion (Fcons (make_fixnum (window_scroll_preserve_hpos),
 					   make_fixnum (nlines)), window, Qnil);
 		}
@@ -9175,6 +9200,7 @@ static void init_window_once_for_pdumper (void)
   window_scroll_pixel_based_preserve_y = -1;
   window_scroll_preserve_hpos = -1;
   window_scroll_preserve_vpos = -1;
+  window_scroll_preserve_hscroll = -1;
   PDUMPER_IGNORE (sequence_number);
 
   PDUMPER_RESET_LV (minibuf_window, Qnil);
