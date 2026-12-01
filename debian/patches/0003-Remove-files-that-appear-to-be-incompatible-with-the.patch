@@ -184,10 +184,10 @@ index dda6a9d..67ce0be 100644
  ## This is discouraged because the .texi files it generates
  ## are not as well formatted as handwritten ones.
 diff --git a/lisp/help.el b/lisp/help.el
-index 6b00c78..6ea2878 100644
+index a461a6e..610d5a3 100644
 --- a/lisp/help.el
 +++ b/lisp/help.el
-@@ -587,6 +587,14 @@ view-help-file
+@@ -588,6 +588,14 @@ view-help-file
    (goto-address-mode 1)
    (goto-char (point-min)))
  
