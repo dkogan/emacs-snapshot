@@ -308,7 +308,10 @@ because calculating the exact number is very expensive.
 Whether the line is visible (if `selective-display' is t) has no effect;
 however, ^M is treated as end of line when `selective-display' is t.
 Text that has an invisible property is considered as having width 0, unless
-`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.  */)
+`buffer-invisibility-spec' specifies that it is replaced by an ellipsis.
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (void)
 {
   Lisp_Object temp;
@@ -622,6 +625,15 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
   register ptrdiff_t col = 0, prev_col = 0;
   EMACS_INT goal = goalcol ? *goalcol : MOST_POSITIVE_FIXNUM;
   ptrdiff_t end = endpos ? *endpos : PT;
+  /* We need to let composite.c look for compositions that end beyond
+     END, because it could be that glyphs which display characters at
+     and before END depend on characters after END (this happens, for
+     example, with the Arabic script).  The value 15 is rather
+     arbitrary: theoretically, all the characters up to the next SPC or
+     newline, which could be very far away, might matter.  But in
+     practice, runs of characters which affect appearance due to shaping
+     are "unlikely" to be longer (famous last words!).  */
+  ptrdiff_t end_cmp = min (end + 15, ZV);
   ptrdiff_t scan, scan_byte, next_boundary, prev_pos, prev_bpos;
 
   scan = find_newline (PT, PT_BYTE, BEGV, BEGV_BYTE, -1, NULL, &scan_byte, 1);
@@ -681,7 +693,7 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
   dummy_it.f = w ? XFRAME (w->frame) : NULL;
   cmp_it.parent_it = &dummy_it;
   cmp_it.id = -1;
-  composition_compute_stop_pos (&cmp_it, scan, scan_byte, end, Qnil, true);
+  composition_compute_stop_pos (&cmp_it, scan, scan_byte, end_cmp, Qnil, true);
 
   /* Scan forward to the target position.  */
   while (scan < end)
@@ -702,7 +714,7 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
 	  /* We may have over-stepped cmp_it.stop_pos while skipping
 	     the invisible text.  If so, update cmp_it.stop_pos.  */
 	  if (scan > cmp_it.stop_pos && cmp_it.id < 0)
-	    composition_reseat_it (&cmp_it, scan, scan_byte, end,
+	    composition_reseat_it (&cmp_it, scan, scan_byte, end_cmp,
 				   w, -1, NULL, Qnil);
 	}
 
@@ -736,7 +748,7 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
       /* Check composition sequence.  */
       if (cmp_it.id >= 0
 	  || (scan == cmp_it.stop_pos
-	      && composition_reseat_it (&cmp_it, scan, scan_byte, end,
+	      && composition_reseat_it (&cmp_it, scan, scan_byte, end_cmp,
 					w, -1, NULL, Qnil)))
 	composition_update_it (&cmp_it, scan, scan_byte, Qnil);
       if (cmp_it.id >= 0)
@@ -748,7 +760,7 @@ scan_for_column (ptrdiff_t *endpos, EMACS_INT *goalcol,
 	  if (cmp_it.to == cmp_it.nglyphs)
 	    {
 	      cmp_it.id = -1;
-	      composition_compute_stop_pos (&cmp_it, scan, scan_byte, end,
+	      composition_compute_stop_pos (&cmp_it, scan, scan_byte, end_cmp,
 					    Qnil, true);
 	    }
 	  else
@@ -1137,7 +1149,11 @@ middle of a tab character, either change it to spaces (when
 COLUMN (otherwise).  In addition, if FORCE is t, and the line is too short
 to reach COLUMN, add spaces/tabs to get there.
 
-The return value is the current column.  */)
+The return value is the current column.
+
+The variable `column-ignore-props', which see, affects how columns are
+counted when text and overlay properties change the text appearance on
+display.  */)
   (Lisp_Object column, Lisp_Object force)
 {
   ptrdiff_t pos, prev_pos, prev_bpos, prev_col;

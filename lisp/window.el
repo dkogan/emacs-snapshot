@@ -425,8 +425,10 @@ Optional argument HORIZONTAL non-nil means to return the value of
 The functions currently affected by this are `split-window',
 `delete-window', `delete-other-windows' and `other-window'.
 
-An application may bind this to a non-nil value around calls to
-these functions to inhibit processing of window parameters.")
+An application may bind this to a non-nil value around calls to these
+functions to inhibit processing of window parameters.  If it does so,
+the application is fully responsible for correctly assigning the
+parameters of all involved windows when exiting that function.")
 
 (defun window-no-other-p (&optional window)
   "Return non-nil if WINDOW should not be used as \"other\" window.
@@ -1333,10 +1335,19 @@ it is found."
 (defun window--sides-check-failed (frame)
   "Helper function for `window--sides-check'."
   (catch 'failed
-    ;; FRAME must have a main window.
-    (unless (window-main-window frame)
-      (error "Frame %s has no main window" frame)
-      (throw 'failed t))
+    ;; FRAME must have a main window and the main window must no be a
+    ;; side window (Bug#82356).
+    (let ((main (window-main-window frame)))
+      (cond
+       ((not main)
+        (error "Frame %s has no main window" frame)
+        (throw 'failed t))
+       ((window-parameter main 'window-side)
+        ;; Reset main window's 'side-window' parameter right here to let
+        ;; *Backtrace* window pop up on same frame.
+        (set-window-parameter main 'window-side nil)
+        (error "Main window of frame %s was marked as side window" frame)
+        (throw 'failed t))))
     ;; Now check the side windows.
     (dolist (side '(left top right bottom))
       (let ((window (window-with-parameter 'window-side side frame t)))

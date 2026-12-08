@@ -3910,7 +3910,27 @@ This tests also `file-directory-p' and `file-accessible-directory-p'."
 		  (file-relative-name
 		   tmp-name4
 		   ert-remote-temporary-file-directory))))))
-	    (kill-buffer buffer))
+	    (kill-buffer buffer)
+
+	    ;; Bug#82339.
+	    (setq tmp-name3 (expand-file-name "-bar" tmp-name1))
+	    (write-region "foo" nil tmp-name3)
+	    (should (file-exists-p tmp-name3))
+
+	    (with-temp-buffer
+	      (insert-directory (expand-file-name "-*" tmp-name1) nil 'wildcard)
+	      (goto-char (point-min))
+	      (should
+	       (search-forward-regexp
+		(rx (literal (file-name-nondirectory tmp-name3))))))
+
+	    (with-temp-buffer
+	      (insert-directory
+	       (expand-file-name "-*" tmp-name1) nil 'wildcard 'full)
+	      (goto-char (point-min))
+	      (should
+	       (search-forward-regexp
+		(rx (literal (file-name-nondirectory tmp-name3)))))))
 
 	;; Cleanup.
 	(ignore-errors (kill-buffer buffer))
@@ -6582,14 +6602,14 @@ INPUT, if non-nil, is a string sent to the process."
 	       ((eq shell-command-dont-erase-buffer 'beg-last-out)
 		(should (string-equal "foobazzbar" (buffer-string)))
 		(should (= 4 (point))))
-	       ;; Bug#40896
+	       ;; Bug#40896.
 	       ;; ((eq shell-command-dont-erase-buffer 'end-last-out)
 	       ;; 	(should (string-equal "foobazzbar" (buffer-string)))
 	       ;; 	(should (= 7 (point))))
 	       ((eq shell-command-dont-erase-buffer 'save-point)
 		(should (string-equal "foobazzbar" (buffer-string)))
 		(should (= 4 (point))))
-	       ;; Bug#40896
+	       ;; Bug#40896.
 	       ;; ((eq shell-command-dont-erase-buffer 'random)
 	       ;; 	(should (string-equal "foobazzbar" (buffer-string)))
 	       ;; 	(should (= 7 (point))))))
@@ -6608,14 +6628,14 @@ INPUT, if non-nil, is a string sent to the process."
 	       ((eq shell-command-dont-erase-buffer 'beg-last-out)
 		(should (string-equal "foobarbazz" (buffer-string)))
 		(should (= 7 (point))))
-	       ;; ;; Bug#40896
+	       ;; ;; Bug#40896.
 	       ;; ((eq shell-command-dont-erase-buffer 'end-last-out)
 	       ;; 	(should (string-equal "foobarbazz" (buffer-string)))
 	       ;; 	(should (= 11 (point))))
 	       ((eq shell-command-dont-erase-buffer 'save-point)
 		(should (string-equal "foobarbazz" (buffer-string)))
 		(should (= 4 (point))))
-	       ;; ;; Bug#40896
+	       ;; ;; Bug#40896.
 	       ;; ((eq shell-command-dont-erase-buffer 'random)
 	       ;; 	(should (string-equal "foobarbazz" (buffer-string)))
 	       ;; 	(should (= 11 (point)))))))))))))
@@ -7716,10 +7736,10 @@ This is used in tests which we don't want to tag
 	     (string-match-p (rx multibyte) default-directory)))))
 
 (defun tramp--test-box-p ()
-  "Check, whether the toolbox or distrobox method is used.
+  "Check, whether the toolbox, distrobox or encapsule method is used.
 This does not support `tramp-test46-asynchronous-requests'."
   (string-match-p
-   (rx bol (| "toolbox" "distrobox") eol)
+   (rx bol (| "toolbox" "distrobox" "encapsule") eol)
    (file-remote-p ert-remote-temporary-file-directory 'method)))
 
 (defun tramp--test-container-p ()
@@ -8160,7 +8180,19 @@ This requires restrictions of file name syntax."
 		       (search-forward-regexp
 			(rx
 			 bol (literal envvar)
-			 "=" (literal (getenv envvar)) eol)))))))))
+			 "=" (literal (getenv envvar)) eol))))))))
+
+	    ;; Bug#82339.
+	    (unless (tramp--test-crypt-p)
+	      (delete-directory tmp-name1 'recursive)
+	      (make-directory tmp-name1)
+	      (with-current-buffer
+		  (setq buffer (dired-noselect tmp-name1 "--dired -al"))
+		(dolist (file files)
+		  (setq file (expand-file-name file))
+		  (write-region "foo" nil file)
+		  (should (dired-add-file file))))
+	      (kill-buffer buffer)))
 
 	;; Cleanup.
 	(ignore-errors (kill-buffer buffer))
