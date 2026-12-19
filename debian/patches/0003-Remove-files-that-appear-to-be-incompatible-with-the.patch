@@ -133,7 +133,7 @@ index 243cb81..808e6af 100755
  shift
  
 diff --git a/configure.ac b/configure.ac
-index 3de61c7..aa40ee7 100644
+index 52afe4b..cacbc68 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -7600,11 +7600,10 @@ AC_DEFUN
