@@ -216,6 +216,20 @@ The default value for 'backup-by-copying-when-privileged-mismatch'
 is increased from 200 to 999 (500 on macOS).  The new value aligns
 with the range of user ids assigned by modern sysadmin tools.
 
++++
+** In 'context-menu-mode', "`" at read-only text invokes 'context-menu-open'.
+
++++
+** The 'tty-defined-color-alist' variable is obsolete.
+Emacs now initializes a colors alist for each terminal, so that
+different terminals can have different alists.
+Call 'tty-color-alist' to access a frame's alist.
+That function now normally returns nil for a graphical frame.
+Setting 'tty-defined-color-alist' no longer has any effect.
+
+If you have calls to 'tty-color-define' at the top level of your
+initialization file, move these into a function added to 'tty-setup-hook'.
+
 
 * Editing Changes in Emacs 32.1
 
@@ -458,6 +472,18 @@ Lisp mode will now correctly parse multiple escapes as part of symbols
 and will parse dispatch reader macros as expression prefixes.  It uses a
 new function 'lisp-mode-syntax-propertize' as the value of
 'syntax-propertize-function' in Lisp mode.
+
+** SGML & HTML mode
+
+*** New option to prevent 'sgml-close-tag' from inserting optional end tags.
+When the new 'sgml-omit-optional-close-tags' customization variable is
+non-nil, 'sgml-close-tag' won't insert optional end tags such as "</p>".
+
+*** Return value of 'sgml-close-tag' now indicates whether it closed an element.
+
+*** The lists of unclosed and empty tags have been updated.
+The 'sgml-unclosed-tags' and 'sgml-empty-tags' lists now include all
+the HTML5 elements.
 
 ** Newsticker
 
@@ -743,6 +769,12 @@ older '(HIGH LOW USEC PSEC)' form.
 
 * Lisp Changes in Emacs 32.1
 
++++
+** '\=' regexp operator now has a defined meaning for strings.
+When matching against a string it now matches an empty string at the
+beginning of the search, e.g., at the string position defined by the
+START argument of 'string-match'.
+
 ---
 ** The regexp engine now matches in linear time.
 In practice, matching a regexp against a string of length N /usually/
@@ -769,6 +801,12 @@ Admittedly, this is not quite true.  We know of the following exceptions:
   constant factor.  [ This is because of a conflict between two
   optimizations: one brings the constant factor down significantly,
   the other makes the matching algorithm linear-time.  ]
+
+** 'length<', 'length=', and 'length>' now have well-defined behavior on
+dotted and cyclic lists.  They now treat dotted lists as having lengths
+equal to their number of conses, and treat cyclic lists as having
+infinite length.  Formerly they were inconsistent in this area, and
+sometimes signaled errors.
 
 +++
 ** Support for canvas image objects.
@@ -863,6 +901,10 @@ result in the locale-specific collation order one might see in Dired.
 These functions convert between numbers and their Roman numeral forms.
 They were previously part of 'rst-mode' (as 'rst-arabic-to-roman' and
 'rst-roman-to-arabic'), but are now available as autoloaded functions.
+
+** The macro 'with-delayed-message' now supports temporary messages.
+If desired, it can restore the previous message after its body finishes.
+This is useful to avoid delayed messages sticking around.
 
 
 * Changes in Emacs 32.1 on Non-Free Operating Systems

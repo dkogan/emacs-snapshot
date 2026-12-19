@@ -517,6 +517,7 @@ FACES may be either a single face or a list of faces.
 
 (defmacro face-attribute-specified-or (value &rest body)
   "Return VALUE or, if it's `unspecified', the result of evaluating BODY."
+  (declare (debug t))
   (let ((temp (make-symbol "value")))
     `(let ((,temp ,value))
        (if (not (eq ,temp 'unspecified))
@@ -2335,6 +2336,7 @@ If PARAMETERS contains a `reverse' parameter, handle that."
           (unless (terminal-parameter frame 'terminal-initted)
             (set-terminal-parameter frame 'terminal-initted t)
             (set-locale-environment nil frame)
+            (tty-register-default-colors frame)
             (tty-run-terminal-initialization frame nil t))
 	  (frame-set-background-mode frame t)
 	  (face-set-after-frame-default frame parameters)
